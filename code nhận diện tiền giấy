@@ -1,0 +1,88 @@
+from keras.models import Sequential
+from keras.layers import Conv2D, MaxPooling2D, Flatten, Dense, Dropout
+from tensorflow.keras.preprocessing.image import ImageDataGenerator
+import matplotlib.pyplot as plt
+
+train_dir = "/content/drive/MyDrive/Money"
+
+img_width, img_height = 200, 200 
+batch_size = 32
+
+train_datagen = ImageDataGenerator(
+    rescale=1.0/255, 
+    rotation_range=30,
+    width_shift_range=0.2,
+    height_shift_range=0.2,
+    shear_range=0.2,
+    zoom_range=0.2,
+    horizontal_flip=True,
+    fill_mode="nearest",
+    validation_split=0.2 
+)
+
+train_generator = train_datagen.flow_from_directory(
+    train_dir,
+    target_size=(img_width, img_height),
+    batch_size=batch_size,
+    class_mode="categorical",
+    subset="training" 
+)
+
+
+validation_generator = train_datagen.flow_from_directory(
+    train_dir,
+    target_size=(img_width, img_height),
+    batch_size=batch_size,
+    class_mode="categorical",
+    subset="validation" 
+)
+
+model = Sequential([
+    Conv2D(32, (3,3), activation="relu", input_shape=(img_width, img_height, 3)),
+    MaxPooling2D(2,2),
+    Conv2D(64, (3,3), activation="relu"),
+    MaxPooling2D(2,2),
+    Conv2D(128, (3,3), activation="relu"),
+    MaxPooling2D(2,2),
+    Flatten(),
+    Dense(128, activation="relu"),
+    Dropout(0.5), #Reduce overfitting
+    Dense(5, activation="softmax") 
+])
+
+model.compile(optimizer="adam",
+              loss="categorical_crossentropy",
+              metrics=["accuracy"])
+
+model.summary()
+epochs = 10
+history = model.fit(
+    train_generator,
+    epochs=epochs,
+    validation_data=validation_generator,
+     
+)
+
+plt.plot(history.history['accuracy'], label="Kết quả huấn luyện")
+plt.plot(history.history['val_accuracy'], label="Độ chính xác xác thực") 
+plt.xlabel("Số lần học")
+plt.ylabel("Độ chính xác")
+plt.legend()
+plt.show()
+from keras.utils import load_img
+import numpy as np
+import matplotlib.pyplot as plt
+
+path = "/content/50k.jpg"
+
+img = load_img(path, target_size=(200, 200))
+plt.imshow(img)
+plt.show()
+img = np.array(img)
+img = img / 255.0
+img = img.reshape(1, 200, 200, 3)
+prediction=np.argmax(model.predict(img))
+#Ánh x loại tới tên người
+class_labels = {v: k for k, v in train_generator.class_indices.items()}
+person_name = class_labels[prediction]
+print(f"tờ này có mệnh giá: {person_name}")
